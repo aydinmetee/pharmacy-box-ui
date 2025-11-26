@@ -1,7 +1,16 @@
 import React, { useState } from 'react';
-import { View, StyleSheet, Alert } from 'react-native';
-import { Card, Text, TextInput, Button, HelperText } from 'react-native-paper';
-import { Medicine, InventoryRequest } from '../types';
+import { 
+  View, 
+  StyleSheet, 
+  Alert, 
+  KeyboardAvoidingView, 
+  Platform, 
+  ScrollView, 
+  TouchableWithoutFeedback, 
+  Keyboard 
+} from 'react-native';
+import { Card, Text, TextInput, Button, HelperText, SegmentedButtons } from 'react-native-paper';
+import { Medicine, InventoryRequest, UnitType } from '../types';
 
 interface Props {
   medicine: Medicine;
@@ -12,69 +21,143 @@ interface Props {
 
 export const AddInventoryForm: React.FC<Props> = ({ medicine, onSave, onCancel, loading }) => {
   const [quantity, setQuantity] = useState('1');
-  const [date, setDate] = useState(new Date().toISOString().split('T')[0]); // Varsayılan: Bugün
+  const [unitType, setUnitType] = useState<UnitType>('BOX');
+  const [expMonth, setExpMonth] = useState('');
+  const [expYear, setExpYear] = useState('');
 
   const handleSave = () => {
-    // Basit Validasyon
-    if (parseInt(quantity) <= 0) {
-      Alert.alert("Hata", "Adet 0'dan büyük olmalı.");
+    const qty = parseInt(quantity);
+    if (!qty || qty <= 0) {
+      Alert.alert("Hata", "Adet en az 1 olmalıdır.");
       return;
     }
-    // Tarih formatı basit kontrol (Regex eklenebilir)
-    if (!date.includes('-')) {
-        Alert.alert("Hata", "Tarih formatı YYYY-MM-DD olmalı");
-        return;
+
+    const month = parseInt(expMonth);
+    const year = parseInt(expYear);
+
+    if (!month || month < 1 || month > 12) {
+      Alert.alert("Hata", "Geçersiz Ay.");
+      return;
     }
+    if (!year || year < 2024 || year > 2100) {
+      Alert.alert("Hata", "Geçersiz Yıl.");
+      return;
+    }
+
+    const formattedMonth = month < 10 ? `0${month}` : month;
+    const finalDate = `${year}-${formattedMonth}-28`; 
 
     onSave({
       barcode: medicine.barcode,
-      quantity: parseInt(quantity),
-      expirationDate: date,
+      quantity: qty,
+      unitType: unitType,
+      expirationDate: finalDate,
     });
   };
 
+  const handleMonthChange = (text: string) => {
+    setExpMonth(text);
+  };
+
   return (
-    <View style={styles.container}>
-      <Card style={styles.card}>
-        <Card.Title title={medicine.name} subtitle={`Barkod: ${medicine.barcode}`} />
-        <Card.Content>
-            <Text variant="bodyMedium" style={styles.desc}>{medicine.description || "Açıklama yok"}</Text>
-            
-            <TextInput
-                mode="outlined"
-                label="Adet (Kutu Sayısı)"
-                keyboardType="numeric"
-                value={quantity}
-                onChangeText={setQuantity}
-                style={styles.input}
-            />
+    // 1. Klavye açılınca ekranı itmesi için sarmalayıcı
+    <KeyboardAvoidingView 
+      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      style={styles.keyboardView}
+    >
+      {/* 2. Klavyeyi kapatmak için boşluğa tıklama özelliği */}
+      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
+        <View style={styles.innerContainer}>
+          
+          {/* 3. Küçük ekranlarda kaydırma özelliği */}
+          <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
+            <Card style={styles.card}>
+              <Card.Title title={medicine.name} subtitle={`Barkod: ${medicine.barcode}`} />
+              <Card.Content>
+                  
+                  {/* BİRİM SEÇİMİ */}
+                  <SegmentedButtons
+                    value={unitType}
+                    onValueChange={(val) => setUnitType(val as UnitType)}
+                    style={{ marginBottom: 15 }}
+                    buttons={[
+                      { value: 'BOX', label: 'Kutu' },
+                      { value: 'PIECE', label: 'Adet/Tane' },
+                    ]}
+                  />
 
-            <TextInput
-                mode="outlined"
-                label="Son Kullanma Tarihi (YYYY-MM-DD)"
-                value={date}
-                onChangeText={setDate}
-                placeholder="2025-12-30"
-                style={styles.input}
-            />
-            <HelperText type="info">Format: Yıl-Ay-Gün</HelperText>
+                  {/* ADET GİRİŞİ */}
+                  <TextInput
+                      mode="outlined"
+                      label={unitType === 'BOX' ? "Kutu Sayısı" : "Adet Sayısı"}
+                      value={quantity}
+                      onChangeText={setQuantity}
+                      keyboardType="number-pad"
+                      style={styles.input}
+                  />
 
-        </Card.Content>
-        <Card.Actions style={styles.actions}>
-            <Button onPress={onCancel} mode="text" disabled={loading}>İptal</Button>
-            <Button onPress={handleSave} mode="contained" loading={loading} disabled={loading}>
-                Kaydet
-            </Button>
-        </Card.Actions>
-      </Card>
-    </View>
+                  {/* TARİH GİRİŞİ */}
+                  <Text variant="bodyMedium" style={{marginBottom: 5, marginTop: 10}}>Son Kullanma Tarihi (Ay / Yıl)</Text>
+                  
+                  <View style={styles.dateRow}>
+                      <TextInput
+                          mode="outlined"
+                          label="Ay"
+                          placeholder="AA"
+                          value={expMonth}
+                          onChangeText={handleMonthChange}
+                          keyboardType="number-pad"
+                          maxLength={2}
+                          style={[styles.input, styles.dateInput]}
+                      />
+                      
+                      <Text style={styles.slash}>/</Text>
+
+                      <TextInput
+                          mode="outlined"
+                          label="Yıl"
+                          placeholder="YYYY"
+                          value={expYear}
+                          onChangeText={setExpYear}
+                          keyboardType="number-pad"
+                          maxLength={4}
+                          style={[styles.input, styles.dateInput]}
+                      />
+                  </View>
+
+              </Card.Content>
+              <Card.Actions style={styles.actions}>
+                  <Button onPress={onCancel} mode="text" textColor="gray" disabled={loading}>İptal</Button>
+                  <Button onPress={handleSave} mode="contained" loading={loading} disabled={loading} contentStyle={{paddingHorizontal: 20}}>
+                      Kaydet
+                  </Button>
+              </Card.Actions>
+            </Card>
+          </ScrollView>
+        </View>
+      </TouchableWithoutFeedback>
+    </KeyboardAvoidingView>
   );
 };
 
 const styles = StyleSheet.create({
-  container: { padding: 20, flex: 1, justifyContent: 'center' },
-  card: { padding: 10 },
-  desc: { marginBottom: 15 },
-  input: { marginBottom: 10 },
-  actions: { justifyContent: 'flex-end', marginTop: 10 }
+  // Klavye yönetimi için stil güncellemeleri
+  keyboardView: {
+    flex: 1,
+  },
+  innerContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    padding: 20,
+  },
+  scrollContent: {
+    flexGrow: 1,
+    justifyContent: 'center',
+  },
+  card: { padding: 5, backgroundColor: 'white', elevation: 4 },
+  input: { backgroundColor: 'white' },
+  dateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  dateInput: { flex: 1 },
+  slash: { fontSize: 24, marginHorizontal: 10, color: '#888' },
+  actions: { justifyContent: 'flex-end', marginTop: 15, paddingRight: 15 }
 });

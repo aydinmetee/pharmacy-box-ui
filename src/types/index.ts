@@ -3,12 +3,17 @@ export interface Medicine {
   barcode: string;
   name: string;
   description?: string;
+  usageType?: string;
+  price?: number;
 }
+
+export type UnitType = 'BOX' | 'PIECE';
 
 export interface InventoryRequest {
   barcode: string;
   quantity: number;
-  expirationDate: string; // Format: "YYYY-MM-DD"
+  expirationDate: string;
+  unitType: UnitType;
 }
 
 export interface InventoryItem {
@@ -16,5 +21,6 @@ export interface InventoryItem {
   medicine: Medicine;
   quantity: number;
   expirationDate: string;
-  addedAt: string;
+  createDate: string;
+  unitType: 'BOX' | 'PIECE';
 }

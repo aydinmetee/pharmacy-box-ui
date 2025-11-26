@@ -6,9 +6,9 @@ import { Provider as PaperProvider } from 'react-native-paper';
 import { Ionicons } from '@expo/vector-icons';
 
 import { ScannerScreen } from './src/screens/ScannerScreen';
-import { InventoryScreen } from './src/screens/InventoryScreen';
 import { LoginScreen } from './src/screens/LoginScreen';
 import { AuthProvider, useAuth } from './src/context/AuthContext'; // Context'i import ettik
+import { InventoryStack } from './src/navigation/InventoryStack';
 
 const Tab = createBottomTabNavigator();
 
@@ -21,13 +21,13 @@ const AppTabs = () => {
       screenOptions={({ route }) => ({
         headerShown: true,
         headerRight: () => (
-            <Ionicons 
-                name="log-out-outline" 
-                size={24} 
-                color="red" 
-                style={{ marginRight: 15 }} 
-                onPress={logout} // Çıkış yap
-            />
+          <Ionicons
+            name="log-out-outline"
+            size={24}
+            color="red"
+            style={{ marginRight: 15 }}
+            onPress={logout} // Çıkış yap
+          />
         ),
         tabBarIcon: ({ focused, color, size }) => {
           let iconName: keyof typeof Ionicons.glyphMap = 'home';
@@ -40,7 +40,7 @@ const AppTabs = () => {
       })}
     >
       <Tab.Screen name="Tara" component={ScannerScreen} options={{ title: 'Barkod Tara' }} />
-      <Tab.Screen name="Dolabım" component={InventoryScreen} options={{ title: 'İlaç Envanterim' }} />
+      <Tab.Screen name="Dolabım" component={InventoryStack} options={{ title: 'İlaç Envanterim' }} />
     </Tab.Navigator>
   );
 };

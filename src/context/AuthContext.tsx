@@ -14,7 +14,6 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
   const [token, setToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
-  // Uygulama açılınca hafızadan token var mı diye bak
   useEffect(() => {
     const loadToken = async () => {
       try {
@@ -25,7 +24,7 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
       } catch (e) {
         console.error("Token yüklenemedi", e);
       } finally {
-        setIsLoading(false); // Yükleme bitti, ya Login'e ya Ana Sayfaya atacağız
+        setIsLoading(false);
       }
     };
     loadToken();

@@ -1,6 +1,6 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
-import { InventoryRequest, Medicine } from '../types';
+import { InventoryItem, InventoryRequest, Medicine } from '../types';
 
 const BASE_URL = 'http://192.168.1.123:8080/api';
 
@@ -41,15 +41,19 @@ export const addInventoryItem = async (data: InventoryRequest): Promise<void> =>
   await api.post(`/inventory/add`, data);
 };
 
-export interface InventoryItem {
-  id: number;
-  medicine: Medicine;
-  quantity: number;
-  expirationDate: string;
-  addedAt: string;
-}
-
 export const fetchUserInventory = async (): Promise<InventoryItem[]> => {
   const response = await api.get(`/inventory/list`);
   return response.data;
+};
+
+export const deleteInventoryItem = async (id: number): Promise<void> => {
+  await api.delete(`/inventory/${id}`);
+};
+
+export const decreaseInventoryQuantity = async (id: number): Promise<void> => {
+  await api.put(`/inventory/${id}/decrease`);
+};
+
+export const requestNewMedicine = async (barcode: string, name: string): Promise<void> => {
+  await api.post('/medicines/request-new', { barcode, name });
 };
